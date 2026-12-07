@@ -16,10 +16,23 @@ function encode(value) {
  if(value instanceof Uint8Array)return Buffer.concat([Buffer.from(value.length+':'),value]);
  return Buffer.concat([Buffer.from('d'),...Object.keys(value).sort().flatMap(k=>[encode(k),encode(value[k])]),Buffer.from('e')]);
 }
+// Every participant is a local disposable browser. Keep real ICE/DTLS/SCTP
+// on loopback instead of routing through a LAN interface or multicast DNS.
+class LocalTracker extends TrackerServer {
+ _onWebSocketRequest(socket,options,input) {
+  let message;try{message=JSON.parse(input);}catch{return super._onWebSocketRequest(socket,options,input);}
+  for(const description of [...(Array.isArray(message.offers)?message.offers:[]).map(item=>item.offer),message.answer]) {
+   if(typeof description?.sdp!=="string")continue;
+   description.sdp=description.sdp.replace(/^(a=candidate:\S+ \d+ udp \d+ )([^ ]+)( [^\r\n]+ typ host(?: |\r?$))/gm,
+    (_line,prefix,address,suffix)=>prefix+(address.includes(":")?"::1":"127.0.0.1")+suffix);
+  }
+  return super._onWebSocketRequest(socket,options,JSON.stringify(message));
+ }
+}
 export class TorrentFixture {
  constructor(){this.objects=new Map();this.sequence=1000;this.mode='online';this.requests=[];}
  async start(url) {
-  this.url=url;this.tracker=new TrackerServer({udp:false,http:false,ws:true,stats:false});
+  this.url=url;this.tracker=new LocalTracker({udp:false,http:false,ws:true,stats:false});
   await new Promise((resolve,reject)=>{this.tracker.once('error',reject);this.tracker.listen(0,'127.0.0.1',resolve);});
   this.trackerURL='ws://127.0.0.1:'+this.tracker.http.address().port;
   // A native seeder exposes literal ICE addresses; make the local browser seeder

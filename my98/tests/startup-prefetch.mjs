@@ -16,7 +16,7 @@ export async function checkStartupPrefetch({server,torrent,state,diskHash,profil
  for(const [engine,type] of Object.entries({chromium,webkit})) {
   const browser=await type.launch();
   try {
-   for(const mode of ['held-profile','transient-profile','failed-profile','profile-deadline','held-pieces','profile-first','cancel-reload']) {
+   for(const mode of ['held-profile','transient-profile','failed-profile','profile-deadline','held-pieces','lost-disk-wire','profile-first','cancel-reload']) {
     console.log('Startup prefetch',engine,mode);
     const context=await browser.newContext(),page=await context.newPage(),held=[],errors=[];
     page.on('pageerror',error=>errors.push(String(error)));
@@ -112,6 +112,25 @@ export async function checkStartupPrefetch({server,torrent,state,diskHash,profil
       assert(events.every(event=>event.total===events[0].total),'Fallback changed the denominator');
       await release();await demand();
       assert.equal(await page.evaluate(async()=>(await session.disk.readStats()).remote.scope),'none');
+     } else if(mode==='lost-disk-wire') {
+      await finish('complete');
+      await page.evaluate(diskHash=>{
+       const transport=[...session.disk.torrentHost.sessions.values()].find(t=>t.entries.has(diskHash));
+       const entry=transport.entry(diskHash),offset=2*1024*1024,index=Math.floor((198+offset/65536*65598)/entry.pieceLength);
+       if(entry.torrent.bitfield.get(index))throw Error('Recovery range must start outside verified cache');
+       window.lostPeers=[...entry.torrent._peers.values()].map(peer=>peer.conn);
+       if(!lostPeers.length)throw Error('Fixture needs an established disk wire');
+       for(const peer of lostPeers)peer._pc.close();
+      },diskHash);
+      await page.waitForFunction(diskHash=>{
+       const transport=[...session.disk.torrentHost.sessions.values()].find(t=>t.entries.has(diskHash));
+       return lostPeers.every(p=>p.destroyed)&&[...transport.entry(diskHash).torrent.discovery.tracker._trackers]
+        .every(t=>![...t._discovery.connected].some(p=>lostPeers.includes(p)));
+      },diskHash,{timeout:1000});
+      const before=torrent.requests.length;
+      const read=await page.evaluate(async()=>Array.from(await session.disk.read(2*1024*1024,512)));
+      assert.equal(read.length,512);assert(read.every(value=>value===0),'Recovered authenticated fixture bytes');
+      assert(torrent.requests.slice(before).some(request=>request.hash===diskHash),'Recovery must fetch an uncached disk range');
      } else if(mode==='profile-first') {
       await until(()=>held.length,'State was not requested');
       await page.waitForFunction(({diskHash,targets})=>{

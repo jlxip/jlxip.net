@@ -70,7 +70,7 @@ export async function checkDownloadProgress({server,torrent,state,stateBytes,dis
   async function close() {await page.evaluate(()=>session.destroy());await page.close();}
   async function editCache(mode,hash=state,index) {
    await page.evaluate(async({hash,mode,index,database})=>{
-    const db=await new Promise((resolve,reject)=>{const r=indexedDB.open(database,2);r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});
+    const db=await new Promise((resolve,reject)=>{const r=indexedDB.open(database);r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});
     try {await new Promise((resolve,reject)=>{
      const tx=db.transaction('pieces','readwrite'),store=tx.objectStore('pieces');
      tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);

@@ -231,7 +231,7 @@ export class FutureSession {
         this.status('Getting ready...');
         try {
             this.phase='Starting disk worker';
-            this.disk=await this.runtime.Slop86Disk.create({onPublication:event=>{void this.publicationChanged(event,attempt);},onProgress:p=>{
+            this.disk=await this.runtime.Slop86Disk.create({seeding:false,onPublication:event=>{void this.publicationChanged(event,attempt);},onProgress:p=>{
                 if(signal.aborted)return;
                 const phase=attempt.metrics.phases[p.phase]||={first:performance.now()-this.timings.started};
                 Object.assign(phase,{last:performance.now()-this.timings.started,completed:p.completed,total:p.total});

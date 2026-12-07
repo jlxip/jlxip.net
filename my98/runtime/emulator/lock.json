@@ -1,6 +1,6 @@
 {
-  "my98": "008b60507195a7457ad77b0315088d22be78c31a",
-  "slop86": "ab04c656ed2da8e98a9227a17d1a56928c679da3",
+  "my98": "b97d0536d7d921c97507e63caa35a262bc6c064e",
+  "slop86": "a0364cc62015448063d5eaed619ebd2d0b7fe5dc",
   "stateRuntimeMy98": "278776c72960d9319e99d6fe8011719d9d859c9b",
   "stateRuntimeSlop86": "9a9a05ba5e53557b973121eab16e004b44d81134",
   "reason": "Exact ESM and WASM required by the published state on 2026-09-24. The source submodules can advance while these authenticated emulator bytes remain locked.",

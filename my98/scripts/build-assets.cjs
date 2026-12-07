@@ -13,7 +13,7 @@ const names = [
     'licenses/webtorrent.txt', 'licenses/events.txt', 'licenses/path-browserify.txt',
     'licenses/process.txt', 'licenses/buffer.txt',
     'build/disk/pkg/slop86_disk.js', 'build/disk/pkg/slop86_disk_bg.wasm',
-    'src/browser/machine-state.js', 'src/browser/direct-pointer.js',
+    'src/browser/machine-state.js', 'src/browser/machine-config.js', 'src/browser/direct-pointer.js',
     'LICENSE', 'bios/COPYING.LESSER', 'slop86/LICENSE', 'slop86/LICENSE.MIT',
 ];
 const lock = JSON.parse(fs.readFileSync('my98/runtime/emulator/lock.json'));

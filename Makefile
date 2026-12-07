@@ -39,6 +39,7 @@ input-test:
 	node --test my98/tests/presentation-input-unit.mjs my98/tests/error-message-unit.mjs
 
 future-test: site input-test
+	cd my98/my98 && node scripts/run-browser-test.mjs tests/reader-sharing.mjs
 	node my98/tests/presentation-input.mjs
 	node my98/tests/zoom-exit.mjs
 	node my98/tests/errors.mjs
